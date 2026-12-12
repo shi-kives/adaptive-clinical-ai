@@ -7,7 +7,6 @@ from torch.utils.data import DataLoader, TensorDataset
 import matplotlib.pyplot as plt
 from sklearn.decomposition import PCA
 from sklearn.manifold import TSNE
-import umap
 
 current_dir = Path(__file__).resolve().parents
 ROOT = current_dir[3]
@@ -200,8 +199,6 @@ def run_visualizations(embeddings=None, labels=None):
 
     tsne_2d = TSNE(n_components=2, perplexity=min(30, len(pca_features) - 1), init="pca", learning_rate="auto", random_state=42).fit_transform(pca_features)
 
-    umap_2d = umap.UMAP(n_components=2, n_neighbors=15, min_dist=0.1, metric="euclidean", random_state=42).fit_transform(pca_features)
-
     classes = np.unique(sub_labels)
     cmap = plt.get_cmap("tab10")
 
@@ -210,7 +207,6 @@ def run_visualizations(embeddings=None, labels=None):
 
     plots = [
         (tsne_2d, "t-SNE on EfficientNet-B3 Embeddings", SAVE_PATH / "eb3_tsne.png"),
-        (umap_2d, "UMAP on EfficientNet-B3 Embeddings", SAVE_PATH / "eb3_umap.png"),
     ]
 
     for coords, title, filename in plots:
