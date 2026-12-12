@@ -1,0 +1,7 @@
+{
+    "split_id": "E",
+    "category": "even_split_high",
+    "description": "exclude background (1) -> split resulting 8 classes evenly. lowest population is novel",
+    "base_classes": [8, 5, 3, 2],
+    "novel_classes": [7, 0, 4, 6]
+}

@@ -1,0 +1,7 @@
+{
+    "split_id": "A",
+    "category": "lowest_population_novel",
+    "description": "top 3 classes with the least population are selected as novel classes",
+    "base_classes": [8, 5, 3, 2, 1, 7],
+    "novel_classes": [6, 4, 0]
+}
