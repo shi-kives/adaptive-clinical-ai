@@ -1,0 +1,37 @@
+{
+  "seed": 42,
+  "config": "classes_9",
+  "selected_classes": [
+    3,
+    0,
+    7,
+    2,
+    4,
+    6,
+    1,
+    5,
+    8
+  ],
+  "samples_per_class": {
+    "train": 50,
+    "val": 100,
+    "test": 150
+  },
+  "splits": {
+    "train": {
+      "manifest": "experiments\\01_annotation\\results\\manifests\\classes_9\\train.csv",
+      "total_samples": 450,
+      "samples_per_class": 50
+    },
+    "val": {
+      "manifest": "experiments\\01_annotation\\results\\manifests\\classes_9\\val.csv",
+      "total_samples": 900,
+      "samples_per_class": 100
+    },
+    "test": {
+      "manifest": "experiments\\01_annotation\\results\\manifests\\classes_9\\test.csv",
+      "total_samples": 1350,
+      "samples_per_class": 150
+    }
+  }
+}
