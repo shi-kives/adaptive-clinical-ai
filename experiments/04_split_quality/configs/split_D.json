@@ -1,7 +1,7 @@
 {
     "split_id": "D",
     "category": "visually_similar",
-    "description": "top 3 most visually dissimilar classes are novel",
-    "base_classes": [],
-    "novel_classes": []
+    "description": "top 4 most visually similar classes are novel",
+    "base_classes": [0, 1, 2, 3, 4],
+    "novel_classes": [5, 6, 7, 8]
 }

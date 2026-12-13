@@ -94,16 +94,6 @@ def run_feature_extraction(images, labels, sample_ids=None, batch_size=BATCH_SIZ
 
 
 def feature_space_composition(embeddings=None, labels=None):
-    emb_path = Path(EMB_DIR / 'eb3_embeddings.pt')
-
-    if not emb_path.exists():
-        print("file not found!")
-        return
-
-    if embeddings is None or labels is None:
-        saved_data = torch.load(emb_path, map_location="cpu", weights_only=False)
-        embeddings = saved_data["embeddings"].numpy()
-        labels = saved_data["labels"].numpy()
 
     embeddings = np.asarray(embeddings, dtype=np.float64)
     labels = np.asarray(labels).ravel()
@@ -155,9 +145,9 @@ def feature_space_composition(embeddings=None, labels=None):
     pairwise_similarity[~valid_classes, :] = np.nan
     pairwise_similarity[:, ~valid_classes] = np.nan
 
-    print("Within-Class Feature Dispersion (avg distance of samples from centroid):\n ", mean_class_distances)
-    print("Between Class Centroid Distances (distance between one class centroid to another):\n", pairwise_centroid_distances)
-    print("Inter-Class Similarity (cosine similarity between centroids of one class and another):\n", pairwise_similarity)
+    print("Within-Class Feature Dispersion (avg distance of samples from centroid):\n ", np.round(mean_class_distances, 2))
+    print("\nBetween Class Centroid Distances (distance between one class centroid to another):\n", np.round(pairwise_centroid_distances, 2))
+    print("\nInter-Class Similarity (cosine similarity between centroids of one class and another):\n", np.round(pairwise_similarity, 2))
 
     return mean_class_distances, pairwise_centroid_distances, pairwise_similarity
 
