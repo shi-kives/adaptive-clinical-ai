@@ -48,8 +48,8 @@ def run_feature_extraction(images, labels, sample_ids=None, batch_size=BATCH_SIZ
     data_config = timm.data.resolve_model_data_config(model)
     transform = timm.data.create_transform(**data_config, is_training=False)
 
-    images = np.asarray(images)
-
+    images = torch.as_tensor(images).float()
+    
     if images.ndim != 4:
         raise ValueError("Images must have shape (N, H, W, C) or (N, C, H, W).")
 
