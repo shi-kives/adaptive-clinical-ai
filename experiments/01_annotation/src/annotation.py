@@ -142,7 +142,7 @@ def random_ranking(n_samples, seed=42):
 
 
 def diversity_ranking(embeddings, sample_indices):
-    """Greedy Euclidean farthest-first order, seeded by the test-set medoid."""
+    """Greedy Euclidean farthest-first order, seeded nearest the test centroid."""
     embeddings = np.asarray(embeddings, dtype=np.float64)
     sample_indices = np.asarray(sample_indices, dtype=np.int64)
     if embeddings.ndim != 2 or len(embeddings) != len(sample_indices):
@@ -369,6 +369,9 @@ def _collect_signals(config_name, checkpoint_path, batch_size=8):
                 int(retrieval_prediction) if retrieval_prediction is not None else None
             ),
             "retrieval_agreement": float(retrieval_agreement),
+            # RareSight's current retriever returns class, distance, similarity,
+            # and path metadata for each hit, but does not expose Chroma IDs.
+            "retrieved_supports": json.dumps(similar_cases, allow_nan=False),
             "prototype_retrieval_disagreement": bool(
                 retrieval_prediction is not None
                 and int(retrieval_prediction) != prototype_prediction
@@ -487,7 +490,7 @@ def run_deferral_experiment(
         "ranking_label_access": False,
         "prototype_reference": "Mean of the 50 sampled training embeddings per class.",
         "retrieval_reference": "All sampled training embeddings in RareSight's L2 retrieval interface.",
-        "diversity": "Euclidean farthest-first over test embeddings, seeded by the test-set medoid; sample index breaks ties.",
+        "diversity": "Euclidean farthest-first over test embeddings, seeded by the sample nearest the test-set centroid; sample index breaks ties.",
         "ood": "Minimum Euclidean distance to the fixed training-mean class prototypes; larger ranks first.",
         "margin": "Top-two probability difference from softmax(-Euclidean prototype distance); smaller ranks first.",
         "disagreement": "Prototype prediction versus RareSight retrieval majority; disagreement first, then smaller margin, then larger OOD score.",
