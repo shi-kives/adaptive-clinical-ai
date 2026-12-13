@@ -53,7 +53,6 @@ def run_feature_extraction(images, labels, sample_ids=None, batch_size=BATCH_SIZ
     if images.ndim != 4:
         raise ValueError("Images must have shape (N, H, W, C) or (N, C, H, W).")
 
-    images = images.float()
 
     dataset = TensorDataset(images)
     dataloader = DataLoader(dataset, batch_size=batch_size, shuffle=False)
