@@ -1,4 +1,4 @@
-﻿# Adaptive Clinical AI results dashboard
+# Adaptive Clinical AI results dashboard
 
 ## Run locally
 
