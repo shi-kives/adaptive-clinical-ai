@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "device": "cuda",
+  "gpu_name": "Tesla T4",
+  "torch_version": "2.14.1+cu130",
+  "seed": 42,
+  "episodes": 100,
+  "checkpoint": "/content/workspace/rare-sight/results/models/best_model_efficientnet_b3_run2.pt",
+  "checkpoint_epoch": 29,
+  "checkpoint_sha256": "e78fda40280c873ba994e9bdaee245ff4870a0fd95dc55b8072f4bb92d6b9897",
+  "selected_strategy": "herding",
+  "minimal_support_ids": [
+    "train_15194",
+    "train_77727",
+    "train_17619"
+  ],
+  "training": {
+    "projection_50": {
+      "status": "measured",
+      "seconds": 10.19279024499997,
+      "minutes": 0.16987983741666615,
+      "episodes": 100,
+      "incoming_images": 50
+    },
+    "projection_minimal_3": {
+      "status": "measured",
+      "seconds": 8.204846459999999,
+      "minutes": 0.13674744099999997,
+      "episodes": 100,
+      "incoming_images": 3
+    },
+    "full_backbone_50": {
+      "status": "measured",
+      "seconds": 11.552753805999942,
+      "minutes": 0.1925458967666657,
+      "episodes": 100,
+      "incoming_images": 50,
+      "profile_projected_seconds": 15.482955459999632
+    }
+  },
+  "chroma": {
+    "client": "EphemeralClient",
+    "prototype_count": 9,
+    "existing_support_images_indexed": 80,
+    "class5_registered_supports": 3,
+    "embedding_registration_seconds": 0.04091186000005109,
+    "chroma_upsert_seconds": 0.008594027000071947,
+    "total_registration_seconds": 0.04950588700012304,
+    "test_queries": 150,
+    "test_embedding_inference_seconds": 0.9482705369999849,
+    "chroma_query_seconds": 0.18051936400001978,
+    "end_to_end_test_inference_seconds": 1.1287899010000046
+  }
+}
