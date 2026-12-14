@@ -1,0 +1,18 @@
+{
+  "config": "classes_7",
+  "source_split": "train",
+  "evaluation_samples_per_class": 1000,
+  "manifest_seed": 42,
+  "excluded_union_of_training_indices": 450,
+  "inference_manifest_has_labels": false,
+  "labels_sidecar": "test_labels.csv; opened only after rankings are saved",
+  "class_counts": {
+    "0": 1000,
+    "1": 1000,
+    "2": 1000,
+    "3": 1000,
+    "4": 1000,
+    "6": 1000,
+    "7": 1000
+  }
+}

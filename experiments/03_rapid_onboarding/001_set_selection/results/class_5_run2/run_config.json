@@ -1,0 +1,55 @@
+{
+  "checkpoint": "C:\\Users\\shriya\\rare-sight\\results\\models\\best_model_efficientnet_b3_run2.pt",
+  "checkpoint_sha256": "e78fda40280c873ba994e9bdaee245ff4870a0fd95dc55b8072f4bb92d6b9897",
+  "checkpoint_config": {
+    "backbone": "efficientnet_b3",
+    "embed_dim": 128,
+    "n_way": 5,
+    "k_shot": 5,
+    "q_query": 15,
+    "episodes_per_epoch": 100,
+    "val_episodes": 50,
+    "n_epochs": 30,
+    "lr_head": 0.001,
+    "lr_backbone": 1e-05,
+    "unfreeze_epoch": 5,
+    "grad_clip": 1.0,
+    "base_classes": [
+      1,
+      2,
+      3,
+      7,
+      8
+    ],
+    "novel_classes": [
+      0,
+      4,
+      6
+    ]
+  },
+  "split_file": "C:\\Users\\shriya\\rare-sight\\data\\split.json",
+  "candidate_pool": "classes_9 train manifest, class_id=5 (50 images)",
+  "validation_queries": "classes_9 val manifest (100/class; labels stored separately)",
+  "test_queries": "classes_9 test manifest (150/class; labels stored separately)",
+  "known_support_manifest": "C:\\Users\\shriya\\rare-sight\\data\\support_manifest.json",
+  "preprocessing": "RareSight get_transform('path','test')",
+  "metric_distance": "squared Euclidean distance, matching Chroma hnsw:space=l2",
+  "budgets": [
+    1,
+    3,
+    5,
+    10,
+    15,
+    20,
+    30,
+    40,
+    50
+  ],
+  "seed": 42,
+  "selection_inputs": "candidate embeddings and IDs only; no labels or query embeddings",
+  "selection_rule": "fewest supports within 1.0 percentage point of the best validation balanced accuracy; tie-break higher validation balanced accuracy, macro F1, then fixed strategy order",
+  "validation_accuracy_tolerance_percentage_points": 1.0,
+  "batch_size": 16,
+  "device": "cpu",
+  "num_threads": 8
+}

@@ -1,0 +1,26 @@
+{
+  "dataset": "PathMNIST",
+  "model": "checkpoint-defined EfficientNet-B3 embedding generator",
+  "checkpoint_configs": ["classes_3", "classes_7", "classes_9"],
+  "accepted_case_error_cap": 0.05,
+  "ood_distance_percentile_on_validation": 95.0,
+  "base_uncertainty_thresholds_from_raresight": {
+    "confidence_below": 0.5,
+    "margin_below": 0.2,
+    "retrieval_agreement_below": 0.4
+  },
+  "actions": {
+    "accept": "automatically return the model prediction",
+    "review": "show the model suggestion for clinician confirmation",
+    "defer": "suppress the model suggestion for independent clinician assessment"
+  },
+  "calibration": "maximize validation ACCEPT coverage subject to validation accepted-case error <= cap",
+  "test_labels": "read only after model signals and action thresholds have been frozen",
+  "clinician_feedback_updates_model": false,
+  "retrieval": {
+    "prototype_collection": "prototypes",
+    "support_collection": "support_images",
+    "distance": "RareSight Chroma L2 (squared Euclidean distance)",
+    "top_k": 5
+  }
+}

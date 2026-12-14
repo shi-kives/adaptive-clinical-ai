@@ -1,0 +1,190 @@
+{
+  "checkpoint_config": "classes_7",
+  "sample_size": 2000,
+  "samples_by_true_class": {
+    "3": 500,
+    "5": 500,
+    "6": 500,
+    "8": 500
+  },
+  "actions": {
+    "ACCEPT": 1968,
+    "REVIEW": 20,
+    "DEFER": 12
+  },
+  "known_class_ids": [
+    3,
+    6
+  ],
+  "held_out_class_ids": [
+    5,
+    8
+  ],
+  "known_samples_model_metrics": {
+    "n": 1000,
+    "accuracy": 0.961,
+    "balanced_accuracy": 0.9610000000000001,
+    "macro_f1": 0.9754708364389105,
+    "per_class_recall": {
+      "3": 0.986,
+      "6": 0.936
+    },
+    "confusion_labels": [
+      3,
+      6,
+      "other_model_class"
+    ],
+    "confusion_matrix": [
+      [
+        493,
+        3,
+        4
+      ],
+      [
+        6,
+        468,
+        26
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "accepted_known_samples_metrics": {
+    "n": 990,
+    "accuracy": 0.9696969696969697,
+    "balanced_accuracy": 0.9696066867737867,
+    "macro_f1": 0.9809320528733039,
+    "per_class_recall": {
+      "3": 0.9919517102615694,
+      "6": 0.947261663286004
+    },
+    "confusion_labels": [
+      3,
+      6,
+      "other_model_class"
+    ],
+    "confusion_matrix": [
+      [
+        493,
+        1,
+        3
+      ],
+      [
+        6,
+        467,
+        20
+      ],
+      [
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "known_auto_accept_coverage": 0.99,
+  "unknown_not_auto_accepted_rate": 0.022,
+  "unknown_DEFER_recall": 0.01,
+  "known_DEFER_false_positive_rate": 0.002,
+  "DEFER_OOD_precision": 0.8333333333333334,
+  "strict_ood_confusion_labels": [
+    "known",
+    "unknown"
+  ],
+  "strict_ood_confusion_rows_truth_columns_not_DEFER_then_DEFER": [
+    [
+      998,
+      2
+    ],
+    [
+      990,
+      10
+    ]
+  ],
+  "clinician_routing_confusion_rows_truth_columns_ACCEPT_then_REVIEW_or_DEFER": [
+    [
+      990,
+      10
+    ],
+    [
+      978,
+      22
+    ]
+  ],
+  "validation_accepted_error_cap": 0.05,
+  "validation_accepted_error_observed": 0.047619047619047616,
+  "four_strata_sample_metrics": {
+    "sample_size": 2000,
+    "samples_per_true_class": {
+      "3": 500,
+      "5": 500,
+      "6": 500,
+      "8": 500
+    },
+    "accuracy": 0.4805,
+    "balanced_accuracy_over_four_true_classes": 0.48050000000000004,
+    "macro_f1_over_four_true_classes": 0.4407627118644068,
+    "per_class_recall": {
+      "3": 0.986,
+      "5": 0.0,
+      "6": 0.936,
+      "8": 0.0
+    },
+    "confusion_true_rows_predicted_columns": [
+      [
+        0,
+        0,
+        4,
+        493,
+        0,
+        3,
+        0
+      ],
+      [
+        0,
+        0,
+        15,
+        0,
+        8,
+        3,
+        474
+      ],
+      [
+        0,
+        0,
+        4,
+        6,
+        12,
+        468,
+        10
+      ],
+      [
+        1,
+        0,
+        23,
+        4,
+        137,
+        226,
+        109
+      ]
+    ],
+    "true_class_labels": [
+      3,
+      5,
+      6,
+      8
+    ],
+    "predicted_class_labels": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      6,
+      7
+    ],
+    "note": "The classifier predicts only its seven trained classes; held-out class recall is therefore zero unless predictions can equal that class. Unknown-class routing metrics are reported separately."
+  }
+}

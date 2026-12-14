@@ -1,0 +1,33 @@
+{
+  "base_model": {
+    "manifest_config": "classes_7",
+    "checkpoint_pattern": "classes_7_efficientnet_b3_seed42.pt",
+    "backbone": "efficientnet_b3",
+    "frozen_during_onboarding": true
+  },
+  "new_class_candidates": [5, 8],
+  "onboard_each_new_class_independently": true,
+  "candidate_pool": {
+    "manifest_config": "classes_9",
+    "split": "train",
+    "samples_per_new_class": 50
+  },
+  "new_class_queries": {
+    "manifest_config": "classes_9",
+    "split": "test",
+    "samples_per_new_class": 150
+  },
+  "existing_class_evaluation": {
+    "manifest_config": "classes_7",
+    "split": "test"
+  },
+  "budgets": [1, 3, 5, 10, 15, 20, 30, 40, 50],
+  "seed": 42,
+  "kmeans_n_init": 10,
+  "embedding_distance": "euclidean",
+  "diversity_representation_objective": "greedy max-sum: maximize mean Euclidean distance from already selected candidates",
+  "selection_rule": "fewest supports within 1.0 percentage point of best validation balanced accuracy; tie-break higher validation balanced accuracy, macro F1, then fixed strategy order",
+  "candidate_manifest": "experiments/01_annotation/results/manifests/classes_9/train.csv, class 5 rows",
+  "validation_manifest": "experiments/01_annotation/results/manifests/classes_9/val.csv",
+  "test_manifest": "experiments/01_annotation/results/manifests/classes_9/test.csv"
+}

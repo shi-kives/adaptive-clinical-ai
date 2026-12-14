@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "device": "cpu",
+  "gpu_name": null,
+  "torch_version": "2.15.0+cpu",
+  "seed": 42,
+  "episodes": 100,
+  "checkpoint": "C:\\Users\\shriya\\rare-sight\\results\\models\\best_model_efficientnet_b3_run2.pt",
+  "checkpoint_epoch": 29,
+  "checkpoint_sha256": "e78fda40280c873ba994e9bdaee245ff4870a0fd95dc55b8072f4bb92d6b9897",
+  "selected_strategy": "herding",
+  "minimal_support_ids": [
+    "train_15194",
+    "train_77727",
+    "train_17619"
+  ],
+  "training": {
+    "projection_50": {
+      "status": "measured",
+      "seconds": 76.60539289997541,
+      "minutes": 1.2767565483329235,
+      "episodes": 100,
+      "incoming_images": 50
+    },
+    "projection_minimal_3": {
+      "status": "measured",
+      "seconds": 76.86258549999911,
+      "minutes": 1.281043091666652,
+      "episodes": 100,
+      "incoming_images": 3
+    },
+    "full_backbone_50": {
+      "status": "measured",
+      "seconds": 329.5743067000003,
+      "minutes": 5.492905111666672,
+      "episodes": 100,
+      "incoming_images": 50,
+      "profile_projected_seconds": 349.5875779999187
+    }
+  },
+  "chroma": {
+    "client": "EphemeralClient",
+    "prototype_count": 9,
+    "existing_support_images_indexed": 80,
+    "class5_registered_supports": 3,
+    "embedding_registration_seconds": 0.3553313000011258,
+    "chroma_upsert_seconds": 0.015535600017756224,
+    "total_registration_seconds": 0.370866900018882,
+    "test_queries": 150,
+    "test_embedding_inference_seconds": 11.515418399998453,
+    "chroma_query_seconds": 0.20847969999886118,
+    "end_to_end_test_inference_seconds": 11.723898099997314
+  }
+}

@@ -1,7 +1,0 @@
-{
-    "split_id": "H",
-    "category": "random",
-    "description": "random split 2. 5 base, 4 novel.",
-    "base_classes": [4, 5, 2, 7, 8],
-    "novel_classes": [0, 1, 3, 6]
-}

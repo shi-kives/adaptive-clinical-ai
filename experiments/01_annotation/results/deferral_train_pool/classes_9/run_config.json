@@ -1,0 +1,32 @@
+{
+  "config": "classes_9",
+  "checkpoint": "C:\\Users\\shriya\\adaptive-clinical-ai\\experiments\\01_annotation\\results\\models\\classes_9_eb3.pt",
+  "seed": 42,
+  "budgets": [
+    5,
+    10,
+    30,
+    50,
+    100,
+    200,
+    500
+  ],
+  "strategies": [
+    "random",
+    "diversity",
+    "prototype_retrieval_disagreement",
+    "margin",
+    "ood"
+  ],
+  "n_test_samples": 9000,
+  "ranking_label_access": false,
+  "prototype_reference": "Mean of the 50 sampled training embeddings per class.",
+  "retrieval_reference": "All sampled training embeddings in RareSight's L2 retrieval interface.",
+  "diversity": "Euclidean farthest-first over test embeddings, seeded by the sample nearest the test-set centroid; sample index breaks ties.",
+  "ood": "Minimum Euclidean distance to the fixed training-mean class prototypes; larger ranks first.",
+  "margin": "Top-two probability difference from softmax(-Euclidean prototype distance); smaller ranks first.",
+  "disagreement": "Prototype prediction versus RareSight retrieval majority; disagreement first, then smaller margin, then larger OOD score.",
+  "hybrid": "Mean of percentile ranks for negative margin (uncertainty), binary disagreement, and OOD score; equal fixed contributions.",
+  "undefined_recall": "Per-class recall is null when no accepted ground-truth examples of that class remain. Balanced accuracy averages defined class recalls only.",
+  "macro_f1": "Macro F1 uses the fixed class list and zero_division=0."
+}

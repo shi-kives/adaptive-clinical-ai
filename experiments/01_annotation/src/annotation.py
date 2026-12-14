@@ -1,10 +1,3 @@
-"""Fixed-population selective deferral experiment for PathMNIST.
-
-The test labels are loaded only after prediction signals and complete strategy
-rankings have been generated. A model is evaluated on the accepted remainder;
-there is no retraining after deferral.
-"""
-
 import argparse
 import json
 from pathlib import Path
@@ -142,7 +135,7 @@ def random_ranking(n_samples, seed=42):
 
 
 def diversity_ranking(embeddings, sample_indices):
-    """Greedy Euclidean farthest-first order, seeded by the test-set medoid."""
+    """Greedy Euclidean farthest-first order, seeded nearest the test centroid."""
     embeddings = np.asarray(embeddings, dtype=np.float64)
     sample_indices = np.asarray(sample_indices, dtype=np.int64)
     if embeddings.ndim != 2 or len(embeddings) != len(sample_indices):
@@ -250,7 +243,14 @@ def evaluate_selective_predictions(y_true, y_pred, accepted_mask, class_ids):
     class_ids = [int(class_id) for class_id in class_ids]
     accepted_true = y_true[accepted_mask]
     accepted_pred = y_pred[accepted_mask]
-    matrix = confusion_matrix(accepted_true, accepted_pred, labels=class_ids)
+    # sklearn's confusion_matrix rejects empty input arrays. A full-population
+    # deferral (for example, budget 500 on the 450-image 3-class test set) has
+    # a well-defined all-zero matrix, while selective scores are undefined.
+    matrix = (
+        confusion_matrix(accepted_true, accepted_pred, labels=class_ids)
+        if len(accepted_true)
+        else np.zeros((len(class_ids), len(class_ids)), dtype=np.int64)
+    )
     accepted_counts = {class_id: int((accepted_true == class_id).sum()) for class_id in class_ids}
     deferred_counts = {class_id: int((y_true[~accepted_mask] == class_id).sum()) for class_id in class_ids}
 
@@ -369,6 +369,9 @@ def _collect_signals(config_name, checkpoint_path, batch_size=8):
                 int(retrieval_prediction) if retrieval_prediction is not None else None
             ),
             "retrieval_agreement": float(retrieval_agreement),
+            # RareSight's current retriever returns class, distance, similarity,
+            # and path metadata for each hit, but does not expose Chroma IDs.
+            "retrieved_supports": json.dumps(similar_cases, allow_nan=False),
             "prototype_retrieval_disagreement": bool(
                 retrieval_prediction is not None
                 and int(retrieval_prediction) != prototype_prediction
@@ -487,7 +490,7 @@ def run_deferral_experiment(
         "ranking_label_access": False,
         "prototype_reference": "Mean of the 50 sampled training embeddings per class.",
         "retrieval_reference": "All sampled training embeddings in RareSight's L2 retrieval interface.",
-        "diversity": "Euclidean farthest-first over test embeddings, seeded by the test-set medoid; sample index breaks ties.",
+        "diversity": "Euclidean farthest-first over test embeddings, seeded by the sample nearest the test-set centroid; sample index breaks ties.",
         "ood": "Minimum Euclidean distance to the fixed training-mean class prototypes; larger ranks first.",
         "margin": "Top-two probability difference from softmax(-Euclidean prototype distance); smaller ranks first.",
         "disagreement": "Prototype prediction versus RareSight retrieval majority; disagreement first, then smaller margin, then larger OOD score.",

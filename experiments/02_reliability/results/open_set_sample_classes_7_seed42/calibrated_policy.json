@@ -1,0 +1,16 @@
+{
+  "accepted_error_cap": 0.05,
+  "accept_score_max": 1,
+  "validation_accept_count": 693,
+  "validation_count": 700,
+  "validation_coverage": 0.99,
+  "validation_accepted_error": 0.047619047619047616,
+  "defer_score_min": 3,
+  "acceptance_rule": "largest integer uncertainty-score cutoff with validation accepted error <= cap",
+  "action_rule": "score <= accept cutoff: ACCEPT; score >= defer cutoff: DEFER; otherwise REVIEW",
+  "config": "classes_7",
+  "checkpoint": "C:\\Users\\shriya\\adaptive-clinical-ai\\experiments\\01_annotation\\results\\models\\classes_7_eb3.pt",
+  "ood_distance_threshold": 174.65638351440418,
+  "ood_threshold_percentile": 95.0,
+  "distance_metric": "RareSight Chroma L2 (squared Euclidean)"
+}

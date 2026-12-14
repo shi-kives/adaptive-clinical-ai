@@ -4,3 +4,5 @@ data/
 test.ipynb
 train_embeddings.npy
 temp.md
+experiments/02_reliability/data/pathmnist_cache/
+images.dat
