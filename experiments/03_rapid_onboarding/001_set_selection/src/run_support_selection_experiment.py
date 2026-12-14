@@ -25,7 +25,35 @@ from PIL import Image
 
 from support_selection import DEFAULT_BUDGETS, STRATEGIES, select_support_sets
 
-VALIDATION_TOLERANCE = 0.01
+VALIDATION_ACCURACY_TOLERANCE = 0.0025
+
+
+def select_operating_point(validation_reports, strategy_order=None):
+    """Keep accuracy near its validation maximum, then minimize support count.
+
+    The accuracy tolerance is 0.25 percentage points. Within that band the
+    smallest support budget wins; class-5 recall and balanced accuracy break
+    equal-budget ties before macro F1 and the fixed selector order.
+    """
+    strategy_order = strategy_order or {name: index for index, name in enumerate(STRATEGIES)}
+    best_accuracy = max(
+        float(report["accuracy"])
+        for per_budget in validation_reports.values()
+        for report in per_budget.values()
+    )
+    eligible = []
+    for strategy, per_budget in validation_reports.items():
+        for budget, report in per_budget.items():
+            if float(report["accuracy"]) >= best_accuracy - VALIDATION_ACCURACY_TOLERANCE:
+                eligible.append((
+                    int(budget), -float(report["accuracy"]), -float(report["class_5_recall"]),
+                    -float(report["balanced_accuracy"]), -float(report["macro_f1"]),
+                    strategy_order[strategy], strategy,
+                ))
+    if not eligible:
+        raise RuntimeError("No selector/budget qualified for the accuracy-tolerance rule")
+    budget, _neg_accuracy, _neg_recall, _neg_balanced, _neg_f1, _order, strategy = min(eligible)
+    return strategy, budget, best_accuracy
 
 
 def read_csv(path: Path) -> list[dict]:
@@ -324,18 +352,9 @@ def main():
                 "known_class_balanced_accuracy": metrics["known_class_balanced_accuracy"],
             })
 
-    best_validation_balanced_accuracy = max(
-        report["balanced_accuracy"]
-        for per_budget in validation_reports.values()
-        for report in per_budget.values()
+    chosen_strategy, chosen_budget, best_validation_accuracy = select_operating_point(
+        validation_reports, strategy_order
     )
-    eligible = [
-        (int(budget), -report["balanced_accuracy"], -report["macro_f1"], strategy_order[strategy], strategy)
-        for strategy, per_budget in validation_reports.items()
-        for budget, report in per_budget.items()
-        if report["balanced_accuracy"] >= best_validation_balanced_accuracy - VALIDATION_TOLERANCE
-    ]
-    chosen_budget, _, _, _, chosen_strategy = min(eligible)
     chosen_validation = validation_reports[chosen_strategy][str(chosen_budget)]
     chosen_selection = selections[chosen_strategy][str(chosen_budget)]
     final_prototypes = dict(base_prototypes)
@@ -366,9 +385,9 @@ def main():
     (output_dir / "selected_strategy.json").write_text(json.dumps({
         "selected_strategy": chosen_strategy,
         "support_budget": chosen_budget,
-        "selection_criterion": "fewest supports within 1.0 percentage point of the best validation balanced accuracy; tie-break higher validation balanced accuracy, macro F1, then fixed strategy order",
-        "best_validation_balanced_accuracy": best_validation_balanced_accuracy,
-        "selected_validation_gap_percentage_points": 100.0 * (best_validation_balanced_accuracy - chosen_validation["balanced_accuracy"]),
+        "selection_criterion": "fewest supports within 0.25 percentage points of best validation accuracy; tie-break higher accuracy, class-5 recall, balanced accuracy, macro F1, then fixed strategy order",
+        "best_validation_accuracy": best_validation_accuracy,
+        "selected_validation_accuracy_gap_percentage_points": 100.0 * (best_validation_accuracy - chosen_validation["accuracy"]),
         "validation_metrics": chosen_validation,
         "selected_sample_ids": chosen_selection["sample_ids"],
         "selected_row_positions": chosen_selection["row_positions"],
@@ -400,13 +419,14 @@ def main():
         "metric_distance": "squared Euclidean distance, matching Chroma hnsw:space=l2",
         "budgets": list(DEFAULT_BUDGETS), "seed": args.seed,
         "selection_inputs": "candidate embeddings and IDs only; no labels or query embeddings",
-        "selection_rule": "fewest supports within 1.0 percentage point of the best validation balanced accuracy; tie-break higher validation balanced accuracy, macro F1, then fixed strategy order",
-        "validation_accuracy_tolerance_percentage_points": 100.0 * VALIDATION_TOLERANCE,
+        "selection_rule": "fewest supports within 0.25 percentage points of best validation accuracy; tie-break higher accuracy, class-5 recall, balanced accuracy, macro F1, then fixed strategy order",
+        "validation_accuracy_tolerance_percentage_points": 100.0 * VALIDATION_ACCURACY_TOLERANCE,
         "batch_size": args.batch_size, "device": str(device), "num_threads": args.num_threads,
     }
     (output_dir / "run_config.json").write_text(json.dumps(config, indent=2), encoding="utf-8")
     print(json.dumps({
         "validation_choice": {"strategy": chosen_strategy, "budget": chosen_budget,
+                              "accuracy": chosen_validation["accuracy"],
                               "balanced_accuracy": chosen_validation["balanced_accuracy"],
                               "macro_f1": chosen_validation["macro_f1"],
                               "class_5_recall": chosen_validation["class_5_recall"]},

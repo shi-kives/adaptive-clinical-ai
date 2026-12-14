@@ -150,8 +150,8 @@ if active == "Overview":
     heading("What was evaluated", "The measurements below summarize the current saved runs; each experiment keeps its own evaluation protocol and limitations.")
     cards = st.columns(3)
     cards[0].markdown("**01 · Annotation and selective deferral**\n\nEfficientNet-B3 prototypical checkpoints trained on 3, 7, or 9 classes. Random, diversity, OOD, prototype/retrieval disagreement, and margin rankings are evaluated at deferral budgets. Balanced accuracy, macro F1, per-class recall, and confusion matrices are recorded for accepted cases.")
-    cards[1].markdown("**02 · Reliability and open-set routing**\n\nThe classes_7 model treats classes 3 and 6 as known and classes 5 and 8 as held out. Acceptance and OOD cutoffs are calibrated on validation labels, then frozen before 2,000 test images are routed to ACCEPT, REVIEW, or DEFER.")
-    cards[2].markdown("**03 · Rapid onboarding**\n\nFive support selectors are compared on a held-out class-5 candidate pool. Validation chooses the strategy and support budget before test labels are opened. Timings compare 50-image projection tuning, minimal support tuning, full-backbone tuning, Chroma registration, and inference.")
+    cards[1].markdown("**02 · Reliability and open-set routing**\n\nA class-conditional prototype-distance OSR layer runs before uncertainty. UNKNOWN cases go straight to DEFER; KNOWN cases follow the existing policy. Held-out classes 5/8 are absent from reference indexes. Leave-one-class-out validation looked strong, but held-out test rejection remained weak, so the simulation gap is shown explicitly.")
+    cards[2].markdown("**03 · Rapid onboarding**\n\nFive support selectors are compared on a held-out class-5 candidate pool. The rule selects the fewest supports within 0.25 percentage points of best validation accuracy; Herding selects five. CPU/T4 timing files still describe the earlier three-support run.")
     rule()
     heading("Current outcome snapshot")
     left, right = st.columns([1.2, 1])
@@ -168,7 +168,7 @@ if active == "Overview":
             fig = px.bar(summary, x="Score", y="Metric", orientation="h", text=summary.Score.map(pct), color="Metric", color_discrete_sequence=PALETTE)
             fig.update_xaxes(range=[0, 1], tickformat=".0%")
             st.plotly_chart(plotly_theme(fig, 320), use_container_width=True)
-    st.markdown('<div class="note">Class-5 onboarding was technically completed, but the selected three-support model reached 40% class-5 test recall. The result indicates that this checkpoint and support budget need improvement before the new class is considered dependable.</div>', unsafe_allow_html=True)
+    st.markdown('<div class="note">The accuracy-first validation rule selects five Herding supports: 73.33% validation accuracy and 44% class-5 recall. Against the earlier 3-support point (64.37% test accuracy, 40% class-5 test recall), the 5-support point reaches 64.59% accuracy but 38% class-5 recall. Validation selected five; the held-out test comparison is shown as a diagnostic, not a selection criterion.</div>', unsafe_allow_html=True)
 
 
 elif active == "01 · Annotation":
@@ -199,13 +199,18 @@ elif active == "02 · Reliability":
         c[0].metric("Known samples", f"{m.get('n', 0):,}")
         c[1].metric("Known accuracy", pct(m.get("accuracy")))
         c[2].metric("Accepted known accuracy", pct(am.get("accuracy")))
-        c[3].metric("Held-out samples auto-accepted", f"{open_set.get('unknown_not_auto_accepted_rate', 0):.1%} not auto-accepted")
+        c[3].metric("OSR held-out recall", pct(open_set.get("osr_unknown_recall")))
+        c2 = st.columns(4)
+        c2[0].metric("Known OSR false rejects", pct(open_set.get("osr_known_false_reject_rate")))
+        c2[1].metric("LOCO pseudo-unknown rejection", pct(open_set.get("osr_leave_one_class_out_pseudo_unknown_rejection_rate")))
+        c2[2].metric("k-NN held-out recall", pct(open_set.get("knn_distance_ablation", {}).get("unknown_recall")))
+        c2[3].metric("Held-out cases ACCEPTed", pct(1 - open_set.get("unknown_not_auto_accepted_rate", 0)))
         counts = open_set.get("actions", {})
         action_df = pd.DataFrame({"Action": list(counts), "Count": list(counts.values())})
         fig = px.pie(action_df, names="Action", values="Count", hole=.56, color="Action", color_discrete_map={"ACCEPT": COLORS["blue"], "REVIEW": COLORS["beige"], "DEFER": COLORS["rose"]})
         fig.update_traces(textinfo="label+percent", sort=False)
         st.plotly_chart(plotly_theme(fig, 350), use_container_width=True)
-        st.caption(f"Sample: 2,000 total (500 each from classes 3, 5, 6, and 8). Known classes: 3 and 6. Held-out classes: 5 and 8. Thresholds calibrated with accepted error {pct(open_set.get('validation_accepted_error_observed'))} on validation.")
+        st.caption(f"Sample: 2,000 total (500 each from classes 3, 5, 6, and 8). Known classes: 3 and 6. Held-out classes: 5 and 8. Validation known acceptance: {pct(open_set.get('osr_validation_known_acceptance'))}; leave-one-class-out rejection: {pct(open_set.get('osr_leave_one_class_out_pseudo_unknown_rejection_rate'))}; actual held-out test OSR recall: {pct(open_set.get('osr_unknown_recall'))}. Held-out classes are absent from the indexes; pseudo-unknown simulation substantially overestimated true held-out rejection.")
     rule()
     heading("Saved experiment figures")
     image_gallery([(p.stem.replace("_", " "), p) for p in sorted((EXP2 / "results/figures").glob("*.png"))], columns=2)
@@ -216,8 +221,11 @@ elif active == "03 · Onboarding":
     if not selection.empty:
         strategy = st.selectbox("Selector", sorted(selection.strategy.unique()), index=(sorted(selection.strategy.unique()).index("herding") if "herding" in selection.strategy.unique() else 0))
         df = selection[selection.strategy == strategy].copy()
-        fig = px.line(df, x="budget", y="balanced_accuracy", markers=True, color_discrete_sequence=[COLORS["plum"]], labels={"budget": "Selected class-5 supports", "balanced_accuracy": "Validation balanced accuracy"}, hover_data={"macro_f1": ":.3f", "class_5_recall": ":.1%"})
-        fig.update_yaxes(tickformat=".0%", title="Validation balanced accuracy")
+        fig = px.line(df, x="budget", y="accuracy", markers=True, color_discrete_sequence=[COLORS["plum"]], labels={"budget": "Selected class-5 supports", "accuracy": "Validation accuracy"}, hover_data={"balanced_accuracy": ":.3f", "macro_f1": ":.3f", "class_5_recall": ":.1%"})
+        selected_point = df[df.budget == selected_test.get("support_budget", 5)] if selected_test and strategy == selected_test.get("selected_strategy") else pd.DataFrame()
+        if not selected_point.empty:
+            fig.add_scatter(x=selected_point.budget, y=selected_point.accuracy, mode="markers", name="Selected (5 supports)", marker=dict(color=COLORS["rose"], size=13, symbol="star"))
+        fig.update_yaxes(tickformat=".0%", title="Validation accuracy")
         st.plotly_chart(plotly_theme(fig, 380), use_container_width=True)
     if selected_test:
         m = selected_test.get("test_metrics", {})
@@ -235,6 +243,13 @@ elif active == "03 · Onboarding":
             fig.tight_layout()
             st.pyplot(fig, use_container_width=True)
             plt.close(fig)
+        st.caption("Validation selects the fewest-support operating point within 0.25 percentage points of best validation accuracy. Test labels were not used for selection. Existing CPU/T4 timing results used three supports and have not yet been rerun for five.")
+    heading("Support-selection figures")
+    image_gallery([
+        ("Validation accuracy by support budget", EXP3 / "results/figures/support_selection_accuracy_by_budget.png"),
+        ("Herding accuracy and class-5 validation recall", EXP3 / "results/figures/herding_accuracy_and_class5_recall.png"),
+        ("Test diagnostic: Herding 3 versus 5 supports", EXP3 / "results/figures/herding_3_vs_5_test_comparison.png"),
+    ], columns=2)
 
 
 elif active == "RareSight modules":

@@ -47,8 +47,8 @@
   ],
   "seed": 42,
   "selection_inputs": "candidate embeddings and IDs only; no labels or query embeddings",
-  "selection_rule": "fewest supports within 1.0 percentage point of the best validation balanced accuracy; tie-break higher validation balanced accuracy, macro F1, then fixed strategy order",
-  "validation_accuracy_tolerance_percentage_points": 1.0,
+  "selection_rule": "fewest supports within 0.25 percentage points of best validation accuracy; tie-break higher accuracy, class-5 recall, balanced accuracy, macro F1, then fixed strategy order",
+  "validation_accuracy_tolerance_percentage_points": 0.25,
   "batch_size": 16,
   "device": "cpu",
   "num_threads": 8

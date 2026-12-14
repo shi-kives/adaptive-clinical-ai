@@ -22,6 +22,12 @@ import torch
 from sklearn.metrics import accuracy_score, balanced_accuracy_score, confusion_matrix, f1_score, recall_score
 from torch.utils.data import DataLoader, Dataset
 
+from osr import (
+    apply_class_conditional_osr,
+    calibrate_class_conditional_thresholds,
+    distance_matrix_from_signals,
+)
+
 
 EXPERIMENT_ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_ROOT = EXPERIMENT_ROOT.parent / "01_annotation" / "results" / "manifests"
@@ -129,9 +135,11 @@ def _build_ephemeral_retrieval(train_embeddings, train_manifest):
 
     train_classes = sorted(train_manifest["class_id"].astype(int).unique().tolist())
     train_labels = train_manifest["class_id"].to_numpy(dtype=np.int64)
-    prototypes = np.stack(
-        [train_embeddings[train_labels == class_id].mean(axis=0) for class_id in train_classes]
-    ).astype(np.float32)
+    prototype_vectors = {
+        int(class_id): train_embeddings[train_labels == class_id].mean(axis=0).astype(np.float32)
+        for class_id in train_classes
+    }
+    prototypes = np.stack([prototype_vectors[class_id] for class_id in train_classes])
     class_documents = [str(class_id) for class_id in train_classes]
     prototype_collection.upsert(
         ids=[f"prototype_{class_id}" for class_id in class_documents],
@@ -149,7 +157,7 @@ def _build_ephemeral_retrieval(train_embeddings, train_manifest):
             for class_id, index in zip(train_labels, sample_indices)
         ],
     )
-    return client, prototype_collection, support_collection, train_classes
+    return client, prototype_collection, support_collection, train_classes, prototype_vectors
 
 
 def class_documents_for_rows(labels):
@@ -170,6 +178,7 @@ def collect_split_signals(
     support_collection,
     batch_size,
     device,
+    prototype_vectors=None,
     manifest_path=None,
 ):
     """Infer on manifest rows; this function receives no ground-truth labels."""
@@ -200,6 +209,15 @@ def collect_split_signals(
         prediction = str(inference["prediction"])
         similar_cases = inference.get("similar_cases", [])
         scores = inference["all_class_scores"]
+        prototype_distances = None
+        if prototype_vectors is not None:
+            prototype_distances = {
+                str(class_id): float(np.sum((embedding - prototype) ** 2, dtype=np.float64))
+                for class_id, prototype in sorted(prototype_vectors.items())
+            }
+            nearest_class = min(prototype_distances, key=prototype_distances.get)
+            if int(nearest_class) != int(prediction):
+                raise RuntimeError("Squared-L2 distances and Chroma prototype predictions disagree")
         margin = float(compute_margin(scores))
         agreement = float(compute_retrieval_agreement(prediction, similar_cases))
         records.append({
@@ -210,6 +228,7 @@ def collect_split_signals(
             "margin": margin,
             # RareSight's Chroma L2 space returns squared Euclidean distance.
             "nearest_prototype_distance": float(inference["min_distance"]),
+            "prototype_distances": json.dumps(prototype_distances, allow_nan=False) if prototype_distances is not None else None,
             "retrieval_prediction": (
                 int(inference["retrieval_majority"])
                 if inference.get("retrieval_majority") is not None else None
@@ -241,7 +260,7 @@ def prepare_inference_runtime(*, config_name, checkpoint_path, raresight_root, b
         train_manifest["sample_index"].to_numpy(dtype=np.int64),
         transform, device, batch_size,
     )
-    client, prototype_collection, support_collection, class_ids = _build_ephemeral_retrieval(
+    client, prototype_collection, support_collection, class_ids, prototype_vectors = _build_ephemeral_retrieval(
         train_embeddings, train_manifest
     )
     return {
@@ -257,6 +276,7 @@ def prepare_inference_runtime(*, config_name, checkpoint_path, raresight_root, b
         "prototype_collection": prototype_collection,
         "support_collection": support_collection,
         "class_ids": class_ids,
+        "prototype_vectors": prototype_vectors,
         "batch_size": int(batch_size),
     }
 
@@ -276,6 +296,7 @@ def infer_with_runtime(runtime, *, split, manifest_path=None):
         support_collection=runtime["support_collection"],
         batch_size=runtime["batch_size"],
         device=runtime["device"],
+        prototype_vectors=runtime["prototype_vectors"],
         manifest_path=manifest_path,
     )
 
@@ -284,6 +305,12 @@ def _annotate_uncertainty(signals, distance_threshold, distance_flag, overall_un
     output = signals.copy()
     flags, levels, scores, reasons = [], [], [], []
     for row in output.itertuples(index=False):
+        if getattr(row, "osr_prediction", None) == "UNKNOWN":
+            flags.append(True)
+            levels.append("OSR_UNKNOWN")
+            scores.append(np.nan)
+            reasons.append(json.dumps([row.osr_reason], allow_nan=False))
+            continue
         far = bool(distance_flag(row.nearest_prototype_distance, distance_threshold))
         result = overall_uncertainty(
             confidence=row.confidence,
@@ -353,10 +380,13 @@ def apply_policy(signals, policy):
     accept_cutoff = int(policy["accept_score_max"])
     defer_cutoff = int(policy["defer_score_min"])
     decisions, display_predictions = [], []
-    for score, prediction in zip(
-        output["uncertainty_score"].to_numpy(dtype=np.int64),
-        output["model_prediction"].to_numpy(dtype=np.int64),
-    ):
+    for row in output.itertuples(index=False):
+        prediction = int(row.model_prediction)
+        if getattr(row, "osr_prediction", None) == "UNKNOWN":
+            decisions.append("DEFER")
+            display_predictions.append(None)
+            continue
+        score = int(row.uncertainty_score)
         if score <= accept_cutoff:
             decisions.append("ACCEPT")
             display_predictions.append(int(prediction))
@@ -429,13 +459,37 @@ def evaluate_policy(predictions, manifest_path, class_ids):
         "defer_rate": float(np.mean(decisions == "DEFER")),
         "automatic_accept_count": int(np.sum(accepted)),
     })
+    if "osr_prediction" in predictions:
+        osr_unknown = predictions["osr_prediction"].eq("UNKNOWN").to_numpy()
+        actual_unknown = ~np.isin(labels, np.asarray(class_ids, dtype=np.int64))
+        known_mask = ~actual_unknown
+        metrics["osr"] = {
+            "predicted_unknown_count": int(osr_unknown.sum()),
+            "known_false_reject_rate": (
+                float(np.mean(osr_unknown[known_mask])) if known_mask.any() else None
+            ),
+            "unknown_recall": (
+                float(np.mean(osr_unknown[actual_unknown])) if actual_unknown.any() else None
+            ),
+            "unknown_precision": (
+                float(np.sum(osr_unknown & actual_unknown) / osr_unknown.sum())
+                if osr_unknown.any() else None
+            ),
+            "actual_unknown_count": int(actual_unknown.sum()),
+        }
     action_counts = {action: int(np.sum(decisions == action)) for action in ("ACCEPT", "REVIEW", "DEFER")}
     metrics["action_counts"] = action_counts
 
     curve_rows = []
-    scores = predictions["uncertainty_score"].to_numpy(dtype=np.int64)
+    scores = pd.to_numeric(predictions["uncertainty_score"], errors="coerce").to_numpy(dtype=np.float64)
+    osr_known = (
+        predictions["osr_prediction"].ne("UNKNOWN").to_numpy()
+        if "osr_prediction" in predictions else np.ones(len(predictions), dtype=bool)
+    )
     for cutoff in [-1] + sorted(set(scores.tolist())):
-        mask = scores <= cutoff
+        if np.isnan(cutoff):
+            continue
+        mask = osr_known & np.isfinite(scores) & (scores <= cutoff)
         curve = _selective_metrics(labels, predicted, mask, class_ids)
         curve_rows.append({"score_cutoff": int(cutoff), **curve})
     return metrics, pd.DataFrame(curve_rows)
@@ -498,7 +552,7 @@ def run_experiment(
         device,
         batch_size,
     )
-    _client, prototype_collection, support_collection, class_ids = _build_ephemeral_retrieval(
+    _client, prototype_collection, support_collection, class_ids, prototype_vectors = _build_ephemeral_retrieval(
         train_embeddings, train_manifest
     )
 
@@ -510,10 +564,15 @@ def run_experiment(
         compute_margin=confidence.compute_margin,
         compute_retrieval_agreement=confidence.compute_retrieval_agreement,
         prototype_collection=prototype_collection, support_collection=support_collection,
-        batch_size=batch_size, device=device,
+        batch_size=batch_size, device=device, prototype_vectors=prototype_vectors,
     )
     validation_distances = validation_raw["nearest_prototype_distance"].to_numpy(dtype=np.float64)
     distance_threshold = float(np.percentile(validation_distances, ood_percentile))
+    validation_osr_policy = calibrate_class_conditional_thresholds(
+        distance_matrix_from_signals(validation_raw, class_ids),
+        _labels_for_signals(validation_manifest, validation_raw),
+        class_ids,
+    )
     validation_signals = _annotate_uncertainty(
         validation_raw, distance_threshold, confidence.distance_flag, confidence.overall_uncertainty
     )
@@ -532,11 +591,17 @@ def run_experiment(
             "retrieval_agreement_below": 0.4,
         },
         "validation_ood_distance_percentile": float(ood_percentile),
+        "osr": validation_osr_policy,
+        "osr_action_rule": "OSR UNKNOWN -> immediate DEFER; OSR KNOWN -> existing uncertainty policy unchanged",
     })
 
     output_dir = Path(output_root) / config_name
     output_dir.mkdir(parents=True, exist_ok=True)
-    validation_signals.to_csv(output_dir / "validation_signals.csv", index=False)
+    validation_osr_signals = _annotate_uncertainty(
+        apply_class_conditional_osr(validation_raw, validation_osr_policy),
+        distance_threshold, confidence.distance_flag, confidence.overall_uncertainty,
+    )
+    validation_osr_signals.to_csv(output_dir / "validation_signals.csv", index=False)
     (output_dir / "calibrated_policy.json").write_text(
         json.dumps(policy, indent=2, allow_nan=False), encoding="utf-8"
     )
@@ -550,10 +615,11 @@ def run_experiment(
         compute_margin=confidence.compute_margin,
         compute_retrieval_agreement=confidence.compute_retrieval_agreement,
         prototype_collection=prototype_collection, support_collection=support_collection,
-        batch_size=batch_size, device=device,
+        batch_size=batch_size, device=device, prototype_vectors=prototype_vectors,
     )
     test_signals = _annotate_uncertainty(
-        test_raw, distance_threshold, confidence.distance_flag, confidence.overall_uncertainty
+        apply_class_conditional_osr(test_raw, validation_osr_policy),
+        distance_threshold, confidence.distance_flag, confidence.overall_uncertainty,
     )
     test_decisions = apply_policy(test_signals, policy)
     # Persist label-free per-case outputs before opening the test labels.

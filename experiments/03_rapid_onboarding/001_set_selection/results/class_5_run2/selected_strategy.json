@@ -1,182 +1,28 @@
 {
   "selected_strategy": "herding",
-  "support_budget": 3,
-  "selection_criterion": "fewest supports within 1.0 percentage point of the best validation balanced accuracy; tie-break higher validation balanced accuracy, macro F1, then fixed strategy order",
-  "best_validation_balanced_accuracy": 0.7355555555555555,
-  "selected_validation_gap_percentage_points": 0.8888888888888835,
-  "validation_metrics": {
-    "n_queries": 900,
-    "accuracy": 0.7266666666666667,
-    "balanced_accuracy": 0.7266666666666667,
-    "macro_f1": 0.7229198251488906,
-    "class_5_recall": 0.42,
-    "known_class_balanced_accuracy": 0.765,
-    "per_class": {
-      "0": {
-        "precision": 0.8292682926829268,
-        "recall": 0.68,
-        "f1": 0.7472527472527474,
-        "support": 100
-      },
-      "1": {
-        "precision": 0.8347826086956521,
-        "recall": 0.96,
-        "f1": 0.8930232558139534,
-        "support": 100
-      },
-      "2": {
-        "precision": 0.908256880733945,
-        "recall": 0.99,
-        "f1": 0.9473684210526316,
-        "support": 100
-      },
-      "3": {
-        "precision": 0.9801980198019802,
-        "recall": 0.99,
-        "f1": 0.9850746268656716,
-        "support": 100
-      },
-      "4": {
-        "precision": 0.5660377358490566,
-        "recall": 0.6,
-        "f1": 0.5825242718446602,
-        "support": 100
-      },
-      "5": {
-        "precision": 0.47191011235955055,
-        "recall": 0.42,
-        "f1": 0.4444444444444445,
-        "support": 100
-      },
-      "6": {
-        "precision": 0.6224489795918368,
-        "recall": 0.61,
-        "f1": 0.6161616161616161,
-        "support": 100
-      },
-      "7": {
-        "precision": 0.6176470588235294,
-        "recall": 0.63,
-        "f1": 0.6237623762376239,
-        "support": 100
-      },
-      "8": {
-        "precision": 0.673469387755102,
-        "recall": 0.66,
-        "f1": 0.6666666666666666,
-        "support": 100
-      }
-    },
-    "confusion_matrix": [
-      [
-        68,
-        19,
-        0,
-        0,
-        10,
-        1,
-        2,
-        0,
-        0
-      ],
-      [
-        4,
-        96,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      [
-        0,
-        0,
-        99,
-        1,
-        0,
-        0,
-        0,
-        0,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        99,
-        1,
-        0,
-        0,
-        0,
-        0
-      ],
-      [
-        7,
-        0,
-        4,
-        0,
-        60,
-        15,
-        3,
-        2,
-        9
-      ],
-      [
-        3,
-        0,
-        4,
-        0,
-        14,
-        42,
-        0,
-        37,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        1,
-        15,
-        0,
-        61,
-        0,
-        23
-      ],
-      [
-        0,
-        0,
-        2,
-        0,
-        4,
-        31,
-        0,
-        63,
-        0
-      ],
-      [
-        0,
-        0,
-        0,
-        0,
-        2,
-        0,
-        32,
-        0,
-        66
-      ]
-    ]
+  "support_budget": 5,
+  "selection_criterion": "fewest supports within 0.25 percentage points of best validation accuracy; tie-break higher accuracy, class-5 recall, balanced accuracy, macro F1, then fixed strategy order",
+  "best_validation_accuracy": 0.7355555555555555,
+  "selected_validation_accuracy_gap_percentage_points": 0.22222222222222365,
+  "selected_validation_metrics": {
+    "accuracy": 0.7333333333333333,
+    "balanced_accuracy": 0.7333333333333334,
+    "macro_f1": 0.7296027758515717,
+    "class_5_recall": 0.44,
+    "known_class_balanced_accuracy": 0.77
   },
   "selected_sample_ids": [
     "train_15194",
     "train_77727",
-    "train_17619"
+    "train_17619",
+    "train_38309",
+    "train_42787"
   ],
   "selected_row_positions": [
     11,
     41,
-    13
+    13,
+    25,
+    28
   ]
 }

@@ -7,11 +7,6 @@
     "6": 500,
     "8": 500
   },
-  "actions": {
-    "ACCEPT": 1968,
-    "REVIEW": 20,
-    "DEFER": 12
-  },
   "known_class_ids": [
     3,
     6
@@ -53,13 +48,13 @@
     ]
   },
   "accepted_known_samples_metrics": {
-    "n": 990,
-    "accuracy": 0.9696969696969697,
-    "balanced_accuracy": 0.9696066867737867,
-    "macro_f1": 0.9809320528733039,
+    "n": 908,
+    "accuracy": 0.9845814977973568,
+    "balanced_accuracy": 0.9846297158826269,
+    "macro_f1": 0.9916722037652269,
     "per_class_recall": {
-      "3": 0.9919517102615694,
-      "6": 0.947261663286004
+      "3": 0.995575221238938,
+      "6": 0.9736842105263158
     },
     "confusion_labels": [
       3,
@@ -68,14 +63,14 @@
     ],
     "confusion_matrix": [
       [
-        493,
-        1,
-        3
+        450,
+        0,
+        2
       ],
       [
-        6,
-        467,
-        20
+        1,
+        444,
+        11
       ],
       [
         0,
@@ -84,37 +79,178 @@
       ]
     ]
   },
-  "known_auto_accept_coverage": 0.99,
-  "unknown_not_auto_accepted_rate": 0.022,
-  "unknown_DEFER_recall": 0.01,
-  "known_DEFER_false_positive_rate": 0.002,
-  "DEFER_OOD_precision": 0.8333333333333334,
-  "strict_ood_confusion_labels": [
+  "known_auto_accept_coverage": 0.908,
+  "unknown_not_auto_accepted_rate": 0.122,
+  "unknown_DEFER_recall": 0.12,
+  "known_DEFER_false_positive_rate": 0.092,
+  "DEFER_OOD_precision": 0.5660377358490566,
+  "osr_unknown_recall": 0.118,
+  "osr_known_false_reject_rate": 0.091,
+  "osr_unknown_precision": 0.5645933014354066,
+  "osr_confusion_labels": [
     "known",
     "unknown"
   ],
-  "strict_ood_confusion_rows_truth_columns_not_DEFER_then_DEFER": [
+  "osr_confusion_rows_truth_columns_prediction": [
     [
-      998,
-      2
+      909,
+      91
     ],
     [
-      990,
-      10
+      882,
+      118
+    ]
+  ],
+  "knn_distance_ablation": {
+    "method": "mean squared-L2 distance of the five nearest training-support retrievals",
+    "threshold_squared_l2": 92.3922348022461,
+    "threshold_rule": "95th percentile of known validation scores",
+    "validation_known_acceptance": 0.9514285714285714,
+    "uses_same_training_only_support_index": true,
+    "is_primary_osr": false,
+    "known_false_reject_rate": 0.04,
+    "unknown_recall": 0.123,
+    "unknown_precision": 0.754601226993865,
+    "confusion_labels": [
+      "known",
+      "unknown"
+    ],
+    "confusion_rows_truth_columns_prediction": [
+      [
+        960,
+        40
+      ],
+      [
+        877,
+        123
+      ]
+    ]
+  },
+  "strict_ood_confusion_rows_truth_columns_not_DEFER_then_DEFER": [
+    [
+      908,
+      92
+    ],
+    [
+      880,
+      120
     ]
   ],
   "clinician_routing_confusion_rows_truth_columns_ACCEPT_then_REVIEW_or_DEFER": [
     [
-      990,
-      10
+      908,
+      92
     ],
     [
-      978,
-      22
+      878,
+      122
     ]
   ],
   "validation_accepted_error_cap": 0.05,
   "validation_accepted_error_observed": 0.047619047619047616,
+  "osr_validation_known_acceptance": 0.9557142857142857,
+  "osr_validation_known_false_reject_rate": 0.04428571428571426,
+  "osr_leave_one_class_out_pseudo_unknown_rejection_rate": 0.9671428571428572,
+  "osr_policy": {
+    "method": "class_conditional_nearest_prototype_squared_l2",
+    "class_ids_in_reference_index": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      6,
+      7
+    ],
+    "max_known_false_reject_rate": 0.05,
+    "thresholds_squared_l2": {
+      "0": 115.87149876041804,
+      "1": 105.0829010140078,
+      "2": 200.59544870343234,
+      "3": 132.61783302793617,
+      "4": 187.63405100646196,
+      "6": 177.21279566634257,
+      "7": 195.89130141782152
+    },
+    "validation_known_count": 700,
+    "validation_known_acceptance": 0.9557142857142857,
+    "validation_known_false_reject_rate": 0.04428571428571426,
+    "leave_one_class_out_pseudo_unknown_count": 700,
+    "leave_one_class_out_pseudo_unknown_rejection_rate": 0.9671428571428572,
+    "leave_one_class_out_pseudo_unknown_recall_by_source_class": {
+      "0": 0.99,
+      "1": 0.99,
+      "2": 0.96,
+      "3": 0.98,
+      "4": 0.94,
+      "6": 0.93,
+      "7": 0.98
+    },
+    "per_predicted_class": {
+      "0": {
+        "threshold_squared_l2": 115.87149876041804,
+        "known_validation_count": 99,
+        "known_validation_acceptance": 0.9595959595959596,
+        "pseudo_unknown_count": 69,
+        "pseudo_unknown_rejection_rate": 0.9855072463768116,
+        "threshold_fallback_to_global": false
+      },
+      "1": {
+        "threshold_squared_l2": 105.0829010140078,
+        "known_validation_count": 100,
+        "known_validation_acceptance": 0.96,
+        "pseudo_unknown_count": 119,
+        "pseudo_unknown_rejection_rate": 1.0,
+        "threshold_fallback_to_global": false
+      },
+      "2": {
+        "threshold_squared_l2": 200.59544870343234,
+        "known_validation_count": 99,
+        "known_validation_acceptance": 0.9595959595959596,
+        "pseudo_unknown_count": 126,
+        "pseudo_unknown_rejection_rate": 0.9682539682539683,
+        "threshold_fallback_to_global": false
+      },
+      "3": {
+        "threshold_squared_l2": 132.61783302793617,
+        "known_validation_count": 101,
+        "known_validation_acceptance": 0.9504950495049505,
+        "pseudo_unknown_count": 48,
+        "pseudo_unknown_rejection_rate": 0.9583333333333334,
+        "threshold_fallback_to_global": false
+      },
+      "4": {
+        "threshold_squared_l2": 187.63405100646196,
+        "known_validation_count": 102,
+        "known_validation_acceptance": 0.9509803921568627,
+        "pseudo_unknown_count": 185,
+        "pseudo_unknown_rejection_rate": 0.9567567567567568,
+        "threshold_fallback_to_global": false
+      },
+      "6": {
+        "threshold_squared_l2": 177.21279566634257,
+        "known_validation_count": 96,
+        "known_validation_acceptance": 0.9583333333333334,
+        "pseudo_unknown_count": 58,
+        "pseudo_unknown_rejection_rate": 0.9482758620689655,
+        "threshold_fallback_to_global": false
+      },
+      "7": {
+        "threshold_squared_l2": 195.89130141782152,
+        "known_validation_count": 103,
+        "known_validation_acceptance": 0.9514563106796117,
+        "pseudo_unknown_count": 95,
+        "pseudo_unknown_rejection_rate": 0.9473684210526315,
+        "threshold_fallback_to_global": false
+      }
+    },
+    "calibration_note": "Validation classes were simulated as unknown one at a time by omitting their prototype; no validation labels or held-out test labels enter the prototype/retrieval index."
+  },
+  "actions": {
+    "ACCEPT": 1786,
+    "DEFER": 212,
+    "REVIEW": 2
+  },
   "four_strata_sample_metrics": {
     "sample_size": 2000,
     "samples_per_true_class": {
@@ -124,8 +260,8 @@
       "8": 500
     },
     "accuracy": 0.4805,
-    "balanced_accuracy_over_four_true_classes": 0.48050000000000004,
-    "macro_f1_over_four_true_classes": 0.4407627118644068,
+    "balanced_accuracy": 0.48050000000000004,
+    "macro_f1": 0.4407627118644068,
     "per_class_recall": {
       "3": 0.986,
       "5": 0.0,
@@ -185,6 +321,6 @@
       6,
       7
     ],
-    "note": "The classifier predicts only its seven trained classes; held-out class recall is therefore zero unless predictions can equal that class. Unknown-class routing metrics are reported separately."
+    "note": "The classes_7 model predicts its seven trained classes; held-out-class detection is evaluated by OSR routing separately."
   }
 }

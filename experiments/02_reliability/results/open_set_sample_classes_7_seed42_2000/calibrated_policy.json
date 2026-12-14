@@ -10,7 +10,126 @@
   "action_rule": "score <= accept cutoff: ACCEPT; score >= defer cutoff: DEFER; otherwise REVIEW",
   "config": "classes_7",
   "checkpoint": "C:\\Users\\shriya\\adaptive-clinical-ai\\experiments\\01_annotation\\results\\models\\classes_7_eb3.pt",
-  "ood_distance_threshold": 174.65638351440418,
+  "known_class_ids": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    6,
+    7
+  ],
+  "held_out_test_class_ids": [
+    5,
+    8
+  ],
+  "held_out_classes_in_prototype_index": [],
+  "held_out_classes_in_retrieval_index": [],
+  "ood_distance_threshold": 174.65623779296862,
   "ood_threshold_percentile": 95.0,
-  "distance_metric": "RareSight Chroma L2 (squared Euclidean)"
+  "distance_metric": "squared Euclidean distance (Chroma hnsw:space=l2)",
+  "osr": {
+    "method": "class_conditional_nearest_prototype_squared_l2",
+    "class_ids_in_reference_index": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      6,
+      7
+    ],
+    "max_known_false_reject_rate": 0.05,
+    "thresholds_squared_l2": {
+      "0": 115.87149876041804,
+      "1": 105.0829010140078,
+      "2": 200.59544870343234,
+      "3": 132.61783302793617,
+      "4": 187.63405100646196,
+      "6": 177.21279566634257,
+      "7": 195.89130141782152
+    },
+    "validation_known_count": 700,
+    "validation_known_acceptance": 0.9557142857142857,
+    "validation_known_false_reject_rate": 0.04428571428571426,
+    "leave_one_class_out_pseudo_unknown_count": 700,
+    "leave_one_class_out_pseudo_unknown_rejection_rate": 0.9671428571428572,
+    "leave_one_class_out_pseudo_unknown_recall_by_source_class": {
+      "0": 0.99,
+      "1": 0.99,
+      "2": 0.96,
+      "3": 0.98,
+      "4": 0.94,
+      "6": 0.93,
+      "7": 0.98
+    },
+    "per_predicted_class": {
+      "0": {
+        "threshold_squared_l2": 115.87149876041804,
+        "known_validation_count": 99,
+        "known_validation_acceptance": 0.9595959595959596,
+        "pseudo_unknown_count": 69,
+        "pseudo_unknown_rejection_rate": 0.9855072463768116,
+        "threshold_fallback_to_global": false
+      },
+      "1": {
+        "threshold_squared_l2": 105.0829010140078,
+        "known_validation_count": 100,
+        "known_validation_acceptance": 0.96,
+        "pseudo_unknown_count": 119,
+        "pseudo_unknown_rejection_rate": 1.0,
+        "threshold_fallback_to_global": false
+      },
+      "2": {
+        "threshold_squared_l2": 200.59544870343234,
+        "known_validation_count": 99,
+        "known_validation_acceptance": 0.9595959595959596,
+        "pseudo_unknown_count": 126,
+        "pseudo_unknown_rejection_rate": 0.9682539682539683,
+        "threshold_fallback_to_global": false
+      },
+      "3": {
+        "threshold_squared_l2": 132.61783302793617,
+        "known_validation_count": 101,
+        "known_validation_acceptance": 0.9504950495049505,
+        "pseudo_unknown_count": 48,
+        "pseudo_unknown_rejection_rate": 0.9583333333333334,
+        "threshold_fallback_to_global": false
+      },
+      "4": {
+        "threshold_squared_l2": 187.63405100646196,
+        "known_validation_count": 102,
+        "known_validation_acceptance": 0.9509803921568627,
+        "pseudo_unknown_count": 185,
+        "pseudo_unknown_rejection_rate": 0.9567567567567568,
+        "threshold_fallback_to_global": false
+      },
+      "6": {
+        "threshold_squared_l2": 177.21279566634257,
+        "known_validation_count": 96,
+        "known_validation_acceptance": 0.9583333333333334,
+        "pseudo_unknown_count": 58,
+        "pseudo_unknown_rejection_rate": 0.9482758620689655,
+        "threshold_fallback_to_global": false
+      },
+      "7": {
+        "threshold_squared_l2": 195.89130141782152,
+        "known_validation_count": 103,
+        "known_validation_acceptance": 0.9514563106796117,
+        "pseudo_unknown_count": 95,
+        "pseudo_unknown_rejection_rate": 0.9473684210526315,
+        "threshold_fallback_to_global": false
+      }
+    },
+    "calibration_note": "Validation classes were simulated as unknown one at a time by omitting their prototype; no validation labels or held-out test labels enter the prototype/retrieval index."
+  },
+  "osr_action_rule": "OSR UNKNOWN -> immediate DEFER; OSR KNOWN -> existing uncertainty policy unchanged",
+  "knn_distance_ablation": {
+    "method": "mean squared-L2 distance of the five nearest training-support retrievals",
+    "threshold_squared_l2": 92.3922348022461,
+    "threshold_rule": "95th percentile of known validation scores",
+    "validation_known_acceptance": 0.9514285714285714,
+    "uses_same_training_only_support_index": true,
+    "is_primary_osr": false
+  }
 }
