@@ -1,0 +1,11 @@
+{
+  "n_test": 40,
+  "known_class_prototype_accuracy": 0.9666666666666667,
+  "known_class_macro_f1": 0.9665831244778613,
+  "precision_at_5_known": 0.94,
+  "recall_at_5_known": 0.94,
+  "precision_at_5_all_including_unknown": 0.7050000000000001,
+  "recall_at_5_all_including_unknown": 0.7050000000000001,
+  "support_records": 15,
+  "prototype_records": 3
+}

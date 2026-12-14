@@ -1,0 +1,11 @@
+{
+  "distance_cutoff_support_holdout_p95": 5.8973049163818345,
+  "known_vs_class5_uncertainty_auroc": 0.5166666666666666,
+  "mean_uncertainty_known": 0.9666666666666667,
+  "mean_uncertainty_class5": 1.0,
+  "zero_signal_accept_coverage": 0.075,
+  "zero_signal_accept_error": 0.0,
+  "class5_recall_before_registration": 0.0,
+  "mc_dropout_runs": 6,
+  "mc_dropout_mean_variance_first_4": 0.04447536636143923
+}

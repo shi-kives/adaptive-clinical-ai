@@ -1,6 +1,11 @@
 __pycache__
 .venv
 data/
+!dashboard/data/
+dashboard/data/continual_retest_class5/*.pt
+dashboard/data/continual_retest_class5/*manifest*.csv
+dashboard/data/continual_retest_class5/*targets.csv
+dashboard/data/continual_retest_class5/*predictions.csv
 test.ipynb
 train_embeddings.npy
 temp.md

@@ -187,7 +187,15 @@ elif active == "01 · Annotation":
         st.dataframe(subset[metrics].sort_values(["strategy", "requested_budget"]), hide_index=True, use_container_width=True, column_config={"coverage": st.column_config.NumberColumn(format="%.1%%"), "selective_accuracy": st.column_config.NumberColumn(format="%.1%%"), "balanced_accuracy": st.column_config.NumberColumn(format="%.1%%"), "macro_f1": st.column_config.NumberColumn(format="%.1%%")})
     rule()
     heading("Saved experiment figures")
-    image_gallery([(p.stem.replace("_", " ").replace("train pool", "train pool · shared sample"), p) for p in sorted((EXP1 / "results/figures").glob("*.png"))], columns=2)
+    figure_files = sorted((EXP1 / "results/figures").glob("*.png"))
+    figure_scope = st.selectbox("Model specific results", ["Overview", "classes_3", "classes_7", "classes_9"])
+    if figure_scope == "Overview":
+        overview_names = {"balanced_accuracy_vs_deferral.png", "balanced_accuracy_vs_deferral_train_pool.png", "macro_f1_vs_coverage.png", "macro_f1_vs_coverage_train_pool.png"}
+        selected_figures = [p for p in figure_files if p.name in overview_names]
+    else:
+        selected_figures = [p for p in figure_files if figure_scope in p.stem]
+    image_gallery([(p.stem.replace("_", " ").replace("train pool", "train pool"), p) for p in selected_figures], columns=2)
+    st.caption("Confusion matrices are row-normalized within each true class. Test and train-pool results are separate figures; choose one model above for readable class labels.")
 
 
 elif active == "02 · Reliability":
@@ -253,7 +261,7 @@ elif active == "03 · Onboarding":
 
 
 elif active == "RareSight modules":
-    heading("RareSight module results", "These figures come from the saved module evaluation artifact. They are an initial smoke/evaluation run, not a large clinical validation study.")
+    heading("RareSight module results", "Retrieval and uncertainty show the existing small module evaluations; continual learning below reports the new 900-image class-5 incremental run. Sample sizes and limitations are stated with each result.")
     retrieval = rare_summary.get("retrieval", {})
     uncertainty = rare_summary.get("uncertainty", {})
     continual = rare_summary.get("continual", {})
@@ -264,6 +272,16 @@ elif active == "RareSight modules":
     c[2].metric("Precision@5 · known", pct(retrieval.get("precision_at_5_known")))
     c[3].metric("Recall@5 · known", pct(retrieval.get("recall_at_5_known")))
     st.caption(f"Evaluation set: {retrieval.get('n_test', '—')} queries; {retrieval.get('support_records', '—')} support records and {retrieval.get('prototype_records', '—')} prototypes. Precision/Recall@5 across known and unknown queries: {pct(retrieval.get('precision_at_5_all_including_unknown'))}.")
+    retrieval_chart = pd.DataFrame([
+        {"Query subset": "Known", "Metric": "Precision@5", "Score": retrieval.get("precision_at_5_known")},
+        {"Query subset": "Known", "Metric": "Recall@5", "Score": retrieval.get("recall_at_5_known")},
+        {"Query subset": "All queries", "Metric": "Precision@5", "Score": retrieval.get("precision_at_5_all_including_unknown")},
+        {"Query subset": "All queries", "Metric": "Recall@5", "Score": retrieval.get("recall_at_5_all_including_unknown")},
+    ]).dropna()
+    if not retrieval_chart.empty:
+        fig = px.bar(retrieval_chart, x="Metric", y="Score", color="Query subset", barmode="group", text=retrieval_chart.Score.map(pct), color_discrete_map={"Known": COLORS["blue"], "All queries": COLORS["beige"]})
+        fig.update_yaxes(range=[0, 1], tickformat=".0%")
+        st.plotly_chart(plotly_theme(fig, 300), use_container_width=True)
     rule()
     st.markdown("#### Uncertainty signals")
     c = st.columns(4)
@@ -272,24 +290,62 @@ elif active == "RareSight modules":
     c[2].metric("Zero-signal accept error", pct(uncertainty.get("zero_signal_accept_error")))
     c[3].metric("Class-5 recall before registration", pct(uncertainty.get("class5_recall_before_registration")))
     st.markdown('<div class="note">AUROC near 0.5 indicates that this uncertainty setup did not separate known from held-out class-5 cases well in this 40-image run. The zero observed accepted error is based on low acceptance coverage.</div>', unsafe_allow_html=True)
+    if uncertainty:
+        signal_rows = [{"Group": "Known", "Mean uncertainty": uncertainty.get("mean_uncertainty_known")}, {"Group": "Held-out class 5", "Mean uncertainty": uncertainty.get("mean_uncertainty_class5")}]
+        signal_rows = [r for r in signal_rows if r["Mean uncertainty"] is not None]
+        if signal_rows:
+            fig = px.bar(pd.DataFrame(signal_rows), x="Group", y="Mean uncertainty", color="Group", color_discrete_sequence=[COLORS["blue"], COLORS["rose"]], text_auto=".3f")
+            st.plotly_chart(plotly_theme(fig, 280), use_container_width=True)
     rule()
-    st.markdown("#### Continual learning: EWC + replay versus replay-only")
-    ewc = continual.get("ewc_replay", {})
-    replay = continual.get("replay_only_control", {})
-    c = st.columns(4)
-    c[0].metric("Old-class accuracy before", pct(continual.get("known_class_accuracy_before")))
-    c[1].metric("Old-class accuracy after EWC + replay", pct(ewc.get("old_class_accuracy")))
-    c[2].metric("4-class balanced accuracy · EWC", pct(ewc.get("four_class_balanced_accuracy")))
-    c[3].metric("4-class balanced accuracy · replay", pct(replay.get("four_class_balanced_accuracy")))
-    comparison = pd.DataFrame([
-        {"Method": "EWC + replay", "Old-class accuracy": ewc.get("old_class_accuracy"), "4-class balanced accuracy": ewc.get("four_class_balanced_accuracy"), "4-class macro F1": ewc.get("four_class_macro_f1")},
-        {"Method": "Replay-only control", "Old-class accuracy": replay.get("old_class_accuracy"), "4-class balanced accuracy": replay.get("four_class_balanced_accuracy"), "4-class macro F1": replay.get("four_class_macro_f1")},
-    ])
-    melt = comparison.melt(id_vars="Method", var_name="Metric", value_name="Score")
-    fig = px.bar(melt, x="Metric", y="Score", color="Method", barmode="group", text=melt.Score.map(pct), color_discrete_map={"EWC + replay": COLORS["plum"], "Replay-only control": COLORS["blue"]})
-    fig.update_yaxes(range=[0, 1], tickformat=".0%")
-    st.plotly_chart(plotly_theme(fig, 350), use_container_width=True)
-    st.caption(f"The saved run evaluated {continual.get('test_images', '—')} images and retained old-class accuracy at {pct(continual.get('known_class_accuracy_before'))} for both methods. Four-class test: EWC + replay {pct(ewc.get('four_class_balanced_accuracy'))} balanced accuracy; replay-only {pct(replay.get('four_class_balanced_accuracy'))}. The small sample and short adaptation run do not establish a general continual-learning advantage.")
+    st.markdown("#### Continual learning: class-5 addition")
+    if continual.get("methods"):
+        method_rows = continual["methods"]
+        frame = pd.DataFrame([{"Method": row.get("display_name", key), "Old-class accuracy (six-way)": row.get("old_class_accuracy"), "Old-task accuracy (five-way)": row.get("old_task_accuracy_5way"), "Class-5 recall": row.get("class5_recall"), "Balanced accuracy": row.get("balanced_accuracy"), "Macro F1": row.get("macro_f1")} for key, row in method_rows.items()])
+        metric = st.selectbox("Continual-learning metric", ["Old-class accuracy (six-way)", "Old-task accuracy (five-way)", "Class-5 recall", "Balanced accuracy", "Macro F1"], key="continual_metric")
+        fig = px.bar(frame, x="Method", y=metric, color="Method", text=frame[metric].map(pct), color_discrete_sequence=PALETTE)
+        fig.update_yaxes(range=[0, 1], tickformat=".0%")
+        st.plotly_chart(plotly_theme(fig, 330), use_container_width=True)
+        st.dataframe(frame, hide_index=True, use_container_width=True)
+        st.caption(f"Fixed test sample: {continual.get('test_images', '—')} images. Fisher estimate uses {continual.get('fisher', {}).get('sample_count', continual.get('fisher', {}).get('samples', '—'))} old-task training examples. The table distinguishes old-task accuracy with a five-way decision from old cases in the six-way classifier; the latter includes class-5 competition. Bootstrap intervals, per-class scores, and runtime are in the report.")
+        detail = pd.DataFrame([{"Method": row.get("display_name", key), "Old-task forgetting (five-way)": row.get("old_task_forgetting_5way"), "Old-task retention": row.get("old_task_accuracy_5way"), "Class-5 recall": row.get("class5_recall")} for key, row in method_rows.items()])
+        left, right = st.columns(2)
+        with left:
+            fig = px.bar(detail, x="Method", y="Old-task forgetting (five-way)", color="Method", text=detail["Old-task forgetting (five-way)"].map(lambda value: f"{value:+.1%}"), color_discrete_sequence=PALETTE)
+            fig.update_yaxes(tickformat=".0%", zeroline=True, zerolinecolor=COLORS["ink"])
+            fig.update_layout(title="Old-task forgetting (positive means loss)")
+            st.plotly_chart(plotly_theme(fig, 315), use_container_width=True)
+        with right:
+            fig = px.scatter(detail, x="Old-task retention", y="Class-5 recall", color="Method", text="Method", color_discrete_sequence=PALETTE)
+            fig.update_xaxes(range=[0, 1], tickformat=".0%")
+            fig.update_yaxes(range=[0, 1], tickformat=".0%")
+            fig.update_layout(title="Old-task retention versus class-5 acquisition")
+            st.plotly_chart(plotly_theme(fig, 315), use_container_width=True)
+        recall_rows = []
+        for key, row in method_rows.items():
+            for class_id, scores in row.get("per_class", {}).items():
+                recall_rows.append({"Method": row.get("display_name", key), "Class": f"Class {class_id}", "Recall": scores.get("recall")})
+        if recall_rows:
+            recall_frame = pd.DataFrame(recall_rows)
+            heat = recall_frame.pivot(index="Method", columns="Class", values="Recall")
+            fig = px.imshow(heat, text_auto=".0%", color_continuous_scale=[[0, COLORS["sand"]], [.55, COLORS["blue_light"]], [1, COLORS["plum"]]], zmin=0, zmax=1, aspect="auto", title="Per-class recall on the fixed test set")
+            st.plotly_chart(plotly_theme(fig, 340), use_container_width=True)
+    else:
+        ewc = continual.get("ewc_replay", {})
+        replay = continual.get("replay_only_control", {})
+        c = st.columns(4)
+        c[0].metric("Old-class accuracy before", pct(continual.get("known_class_accuracy_before")))
+        c[1].metric("Old-class accuracy after EWC + replay", pct(ewc.get("old_class_accuracy")))
+        c[2].metric("4-class balanced accuracy · EWC", pct(ewc.get("four_class_balanced_accuracy")))
+        c[3].metric("4-class balanced accuracy · replay", pct(replay.get("four_class_balanced_accuracy")))
+        comparison = pd.DataFrame([
+            {"Method": "EWC + replay", "Old-class accuracy": ewc.get("old_class_accuracy"), "4-class balanced accuracy": ewc.get("four_class_balanced_accuracy"), "4-class macro F1": ewc.get("four_class_macro_f1")},
+            {"Method": "Replay-only control", "Old-class accuracy": replay.get("old_class_accuracy"), "4-class balanced accuracy": replay.get("four_class_balanced_accuracy"), "4-class macro F1": replay.get("four_class_macro_f1")},
+        ])
+        melt = comparison.melt(id_vars="Method", var_name="Metric", value_name="Score")
+        fig = px.bar(melt, x="Metric", y="Score", color="Method", barmode="group", text=melt.Score.map(pct), color_discrete_map={"EWC + replay": COLORS["plum"], "Replay-only control": COLORS["blue"]})
+        fig.update_yaxes(range=[0, 1], tickformat=".0%")
+        st.plotly_chart(plotly_theme(fig, 350), use_container_width=True)
+        st.caption(f"The saved run evaluated {continual.get('test_images', '—')} images and retained old-class accuracy at {pct(continual.get('known_class_accuracy_before'))} for both methods. This earlier run is retained as smoke-test history and is not the larger four-method rerun.")
 
 
 else:
@@ -304,6 +360,7 @@ else:
     tsne = ASSET_DIR / "raresight_eb3_tsne.png"
     if tsne.is_file():
         figures.append(("RareSight · EfficientNet-B3 t-SNE split-quality view", tsne))
+    figures += [(f"RareSight · {p.stem.replace('_', ' ')}", p) for p in sorted((Path(__file__).resolve().parent / "data/continual_retest_class5/figures").glob("*.png"))]
     image_gallery(figures, columns=2)
     st.caption("The RareSight t-SNE image is included as a static project artifact; interactive filtering applies to the experiment charts built from the saved result tables.")
 
