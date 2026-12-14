@@ -108,12 +108,9 @@ def image_gallery(paths, columns=2):
             st.image(str(path), caption=label, use_container_width=True)
 
 
-st.markdown('<div class="eyebrow">Adaptive Clinical AI · Results overview</div>', unsafe_allow_html=True)
+st.markdown('<div class="eyebrow">Rare-Sight Experiments</div>', unsafe_allow_html=True)
 st.title("Evidence for adaptive clinical support")
-st.markdown(
-    '<p class="subtle">A compact view of selective deferral, open-set routing, rapid class onboarding, and the RareSight representation analysis.</p>',
-    unsafe_allow_html=True,
-)
+
 
 deferral = read_csv(EXP1 / "results/deferral/all_models_all_strategies_summary.csv")
 open_set = read_json(EXP2 / "results/open_set_sample_classes_7_seed42_2000/sample_metrics.json")
@@ -376,4 +373,3 @@ if active == "03 · Onboarding":
 
 st.markdown("<br>", unsafe_allow_html=True)
 rule()
-st.caption("Research results for internal review · Data and plots are read from the checked-in experiment artifacts.")
